@@ -1,0 +1,14 @@
+[package]
+name = "zap-sdk"
+version = "0.2.0"
+edition = "2021"
+license = "MIT"
+description = "Rust SDK + AI-agent tool SDK for the Zap programming language CLI"
+homepage = "https://github.com/ZapLang-Dev/ZAP-Docs"
+repository = "https://github.com/ZapLang-Dev/zap-sdk-rust"
+keywords = ["zap", "zaplang", "sdk", "cli", "diagnostics"]
+
+[dependencies]
+# Zero dependencies by design: std process + hand-rolled JSON field
+# extraction for the check envelope. Full serde support is a later,
+# opt-in feature decision for the owner.
