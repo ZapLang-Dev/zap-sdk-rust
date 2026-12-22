@@ -1,9 +1,9 @@
-//! Rust SDK + AI-agent tool SDK for the Zap programming language CLI.
+//! Rust SDK + AI-agent tool SDK for the Zepa programming language CLI.
 //!
-//! Zero dependencies. Wraps the `zap` binary (no shell, timeout via
+//! Zero dependencies. Wraps the `zepa` binary (no shell, timeout via
 //! polling, output cap) and parses `check --json` schema v1 + legacy.
 //! The agent registry governs calls made through it only; it is not
-//! an OS sandbox. Requires a zap binary on PATH (or set `binary`).
+//! an OS sandbox. Requires a zepa binary on PATH (or set `binary`).
 
 pub mod agent;
 
@@ -114,7 +114,7 @@ fn json_bool(text: &str, key: &str) -> bool {
 /// diagnostic fidelity needs a real JSON parser (serde feature).
 pub fn parse_check_json(text: &str) -> Result<CheckResult, CliError> {
     if !text.trim_start().starts_with('{') {
-        return Err(CliError { message: "zap check --json did not return JSON".into(),
+        return Err(CliError { message: "zepa check --json did not return JSON".into(),
             code: None, stdout: text.into(), stderr: String::new() });
     }
     let ok = json_bool(text, "ok");
@@ -153,7 +153,7 @@ pub struct Client {
 
 impl Default for Client {
     fn default() -> Self {
-        Client { binary: "zap".into(), timeout: Duration::from_secs(30),
+        Client { binary: "zepa".into(), timeout: Duration::from_secs(30),
             max_output_bytes: 8 * 1024 * 1024, cwd: None }
     }
 }
@@ -170,7 +170,7 @@ impl Client {
             cmd.current_dir(dir);
         }
         let mut child = cmd.spawn().map_err(|e| CliError {
-            message: format!("cannot start zap binary {:?}: {}", self.binary, e),
+            message: format!("cannot start zepa binary {:?}: {}", self.binary, e),
             code: None, stdout: String::new(), stderr: String::new() })?;
         let start = Instant::now();
         let status = loop {
@@ -180,7 +180,7 @@ impl Client {
                     if start.elapsed() > self.timeout {
                         let _ = child.kill();
                         return Err(CliError {
-                            message: format!("zap {} timed out after {:?}", args[0], self.timeout),
+                            message: format!("zepa {} timed out after {:?}", args[0], self.timeout),
                             code: None, stdout: String::new(), stderr: String::new() });
                     }
                     std::thread::sleep(Duration::from_millis(10));
@@ -195,7 +195,7 @@ impl Client {
         if let Some(mut err) = child.stderr.take() { let _ = err.read_to_string(&mut stderr); }
         if stdout.len() + stderr.len() > self.max_output_bytes {
             return Err(CliError {
-                message: format!("zap {} output exceeded {} bytes", args[0], self.max_output_bytes),
+                message: format!("zepa {} output exceeded {} bytes", args[0], self.max_output_bytes),
                 code: None, stdout: String::new(), stderr: String::new() });
         }
         Ok(RawResult { code: status.code().unwrap_or(-1), stdout, stderr })
@@ -204,7 +204,7 @@ impl Client {
     pub fn check(&self, path: &str) -> Result<CheckResult, CliError> {
         let r = self.run_raw(&["check", "--json", path])?;
         if r.code == 2 {
-            return Err(CliError { message: "zap check usage error".into(),
+            return Err(CliError { message: "zepa check usage error".into(),
                 code: Some(2), stdout: r.stdout, stderr: r.stderr });
         }
         let mut result = parse_check_json(&r.stdout)?;
@@ -246,7 +246,7 @@ impl Client {
     pub fn version(&self) -> Result<String, CliError> {
         let r = self.run_raw(&["--version"])?;
         if r.code != 0 {
-            return Err(CliError { message: "zap --version failed".into(),
+            return Err(CliError { message: "zepa --version failed".into(),
                 code: Some(r.code), stdout: r.stdout, stderr: r.stderr });
         }
         Ok(r.stdout.trim().to_string())

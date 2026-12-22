@@ -1,10 +1,10 @@
 use std::collections::HashMap;
-use zap_sdk::agent::{Tool, ToolRegistry};
-use zap_sdk::Client;
+use zepa_sdk::agent::{Tool, ToolRegistry};
+use zepa_sdk::Client;
 
 fn main() {
-    let zap = Client::default();
-    match zap.check(".") {
+    let zepa = Client::default();
+    match zepa.check(".") {
         Ok(r) => println!("ok: {} diagnostics: {}", r.ok, r.diagnostics.len()),
         Err(e) => println!("check error: {}", e),
     }

@@ -1,14 +1,14 @@
 use std::collections::HashMap;
-use zap_sdk::agent::{grant_covers, Tool, ToolRegistry};
-use zap_sdk::parse_check_json;
+use zepa_sdk::agent::{grant_covers, Tool, ToolRegistry};
+use zepa_sdk::parse_check_json;
 
 #[test]
 fn parse_v1_and_legacy() {
-    let r = parse_check_json(r#"{"ok":false,"schema":"zap.check","schema_version":1,"diagnostics":[{"code":"ZAP-TYPE-001","severity":"error","file":"main.zp","line":1,"column":1,"message":"mismatch"}]}"#).unwrap();
+    let r = parse_check_json(r#"{"ok":false,"schema":"zepa.check","schema_version":1,"diagnostics":[{"code":"ZEPA-TYPE-001","severity":"error","file":"main.zp","line":1,"column":1,"message":"mismatch"}]}"#).unwrap();
     assert!(!r.ok);
     assert_eq!(r.schema_version, Some(1));
-    assert_eq!(r.diagnostics[0].code.as_deref(), Some("ZAP-TYPE-001"));
-    let r = parse_check_json(r#"{"ok":false,"code":"ZAP-TYPE-001","line":2,"message":"mismatch"}"#).unwrap();
+    assert_eq!(r.diagnostics[0].code.as_deref(), Some("ZEPA-TYPE-001"));
+    let r = parse_check_json(r#"{"ok":false,"code":"ZEPA-TYPE-001","line":2,"message":"mismatch"}"#).unwrap();
     assert_eq!(r.schema_version, None);
     assert_eq!(r.diagnostics[0].line, Some(2));
     assert!(parse_check_json("nope").is_err());

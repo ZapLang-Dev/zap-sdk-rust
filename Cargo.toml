@@ -1,12 +1,12 @@
 [package]
-name = "zap-sdk"
+name = "zepa-sdk"
 version = "0.2.0"
 edition = "2021"
 license = "MIT"
-description = "Rust SDK + AI-agent tool SDK for the Zap programming language CLI"
-homepage = "https://github.com/ZapLang-Dev/ZAP-Docs"
-repository = "https://github.com/ZapLang-Dev/zap-sdk-rust"
-keywords = ["zap", "zaplang", "sdk", "cli", "diagnostics"]
+description = "Rust SDK + AI-agent tool SDK for the Zepa programming language CLI"
+homepage = "https://github.com/ZepaLang-Dev/Zepa-Docs"
+repository = "https://github.com/ZepaLang-Dev/zepa-sdk-rust"
+keywords = ["zepa", "zepalang", "sdk", "cli", "diagnostics"]
 
 [dependencies]
 # Zero dependencies by design: std process + hand-rolled JSON field
