@@ -1,0 +1,234 @@
+diff --git a/Cargo.toml b/Cargo.toml
+index 5a373fb..fe11f1d 100644
+--- a/Cargo.toml
++++ b/Cargo.toml
+@@ -1,12 +1,12 @@
+ [package]
+-name = "zap-sdk"
++name = "zepa-sdk"
+ version = "0.2.0"
+ edition = "2021"
+ license = "MIT"
+-description = "Rust SDK + AI-agent tool SDK for the Zap programming language CLI"
+-homepage = "https://github.com/ZapLang-Dev/ZAP-Docs"
+-repository = "https://github.com/ZapLang-Dev/zap-sdk-rust"
+-keywords = ["zap", "zaplang", "sdk", "cli", "diagnostics"]
++description = "Rust SDK + AI-agent tool SDK for the Zepa programming language CLI"
++homepage = "https://github.com/ZepaLang-Dev/Zepa-Docs"
++repository = "https://github.com/ZepaLang-Dev/zepa-sdk-rust"
++keywords = ["zepa", "zepalang", "sdk", "cli", "diagnostics"]
+ 
+ [dependencies]
+ # Zero dependencies by design: std process + hand-rolled JSON field
+diff --git a/LICENSE b/LICENSE
+index 9bfb572..b061b89 100644
+--- a/LICENSE
++++ b/LICENSE
+@@ -1,6 +1,6 @@
+ MIT License
+ 
+-Copyright (c) 2026 ZapLang
++Copyright (c) 2026 ZepaLang
+ 
+ Permission is hereby granted, free of charge, to any person obtaining a copy
+ of this software and associated documentation files (the "Software"), to deal
+diff --git a/README.md b/README.md
+index 8c7c953..cec427a 100644
+--- a/README.md
++++ b/README.md
+@@ -1,13 +1,13 @@
+-# zap-sdk — Rust SDK for Zap
++# zepa-sdk — Rust SDK for Zepa
+ 
+ Zero-dependency Rust SDK for the
+-[Zap](https://github.com/ZapLang-Dev/ZAP-Docs) programming language:
++[Zepa](https://github.com/ZepaLang-Dev/Zepa-Docs) programming language:
+ CLI client with structured JSON diagnostics + AI-agent tool SDK.
+ 
+ Status: v0.2.0 scaffold, not yet published to a registry (name/scope
+-ownership is owner-gated). Requires a `zap` binary on PATH; native
++ownership is owner-gated). Requires a `zepa` binary on PATH; native
+ binary assets for v2.11.19 were still being finalized when this was
+-written, so build-from-source may be needed. Zap B4 acceptance contract
++written, so build-from-source may be needed. Zepa B4 acceptance contract
+ is certified; `self_hosted=false` (shipped CLI is the Rust reference).
+ The AI-agent registry governs calls made through it only — it is not
+ an OS sandbox; native `[permissions]` enforcement is a later increment.
+@@ -21,32 +21,32 @@ sha2 feature is an owner decision before crates.io publish.
+ 
+ ```toml
+ [dependencies]
+-zap-sdk = "0.2"
++zepa-sdk = "0.2"
+ ```
+ 
+ ## CLI client
+ 
+ ```rust
+-use zap_sdk::Client;
+-let zap = Client::default(); // or Client::new("/path/to/zap")
+-let result = zap.check("./my-api")?;
++use zepa_sdk::Client;
++let zepa = Client::default(); // or Client::new("/path/to/zepa")
++let result = zepa.check("./my-api")?;
+ if !result.ok {
+     for d in &result.diagnostics { println!("{:?} {}", d.code, d.message); }
+ }
+-zap.run("main.zp", &["--port", "8080"])?;
+-zap.test(".")?; zap.build(".")?; zap.fmt("main.zp", true)?;
+-zap.lint("main.zp")?; zap.doctor(Some("."))?; zap.version()?;
++zepa.run("main.zp", &["--port", "8080"])?;
++zepa.test(".")?; zepa.build(".")?; zepa.fmt("main.zp", true)?;
++zepa.lint("main.zp")?; zepa.doctor(Some("."))?; zepa.version()?;
+ ```
+ 
+ | Method | CLI | Result |
+ |---|---|---|
+-| check(path) | `zap check --json <path>` | parsed diagnostics (schema v1 + legacy), exit 1 = data, exit 2 = error |
+-| run(file, args) | `zap run <file> [args]` | raw code/stdout/stderr |
+-| test(path) / build(path) | `zap test/build --json <path>` | JSON envelope when present, else raw |
+-| fmt(file, check) | `zap fmt [--check] --json <file>` | changed flag on check |
+-| lint(file) / doctor(dir) | `zap lint/doctor --json` | JSON envelope when present |
++| check(path) | `zepa check --json <path>` | parsed diagnostics (schema v1 + legacy), exit 1 = data, exit 2 = error |
++| run(file, args) | `zepa run <file> [args]` | raw code/stdout/stderr |
++| test(path) / build(path) | `zepa test/build --json <path>` | JSON envelope when present, else raw |
++| fmt(file, check) | `zepa fmt [--check] --json <file>` | changed flag on check |
++| lint(file) / doctor(dir) | `zepa lint/doctor --json` | JSON envelope when present |
+ | init/add/remove/clean | same-named CLI commands | raw result |
+-| version() | `zap --version` | trimmed string |
++| version() | `zepa --version` | trimmed string |
+ 
+ Exit contract: 0 ok / 1 diagnostics (data) / 2 usage (`CliError`).
+ No shell, timeout, output cap (default 8 MiB).
+@@ -69,7 +69,7 @@ Deny-by-default tool registry, same contract in every language:
+ 
+ ```rust
+ use std::collections::HashMap;
+-use zap_sdk::agent::{Tool, ToolRegistry};
++use zepa_sdk::agent::{Tool, ToolRegistry};
+ let mut tools = ToolRegistry::new(vec!["fs.read:./data".into(), "pure:".into()]);
+ tools.define(Tool { name: "read_note".into(), description: String::new(),
+     input_schema: vec![("path".into(), "string".into())],
+diff --git a/examples/check.rs b/examples/check.rs
+index 03a637b..076ee81 100644
+--- a/examples/check.rs
++++ b/examples/check.rs
+@@ -1,10 +1,10 @@
+ use std::collections::HashMap;
+-use zap_sdk::agent::{Tool, ToolRegistry};
+-use zap_sdk::Client;
++use zepa_sdk::agent::{Tool, ToolRegistry};
++use zepa_sdk::Client;
+ 
+ fn main() {
+-    let zap = Client::default();
+-    match zap.check(".") {
++    let zepa = Client::default();
++    match zepa.check(".") {
+         Ok(r) => println!("ok: {} diagnostics: {}", r.ok, r.diagnostics.len()),
+         Err(e) => println!("check error: {}", e),
+     }
+diff --git a/src/lib.rs b/src/lib.rs
+index 0b0df70..2000d4d 100644
+--- a/src/lib.rs
++++ b/src/lib.rs
+@@ -1,9 +1,9 @@
+-//! Rust SDK + AI-agent tool SDK for the Zap programming language CLI.
++//! Rust SDK + AI-agent tool SDK for the Zepa programming language CLI.
+ //!
+-//! Zero dependencies. Wraps the `zap` binary (no shell, timeout via
++//! Zero dependencies. Wraps the `zepa` binary (no shell, timeout via
+ //! polling, output cap) and parses `check --json` schema v1 + legacy.
+ //! The agent registry governs calls made through it only; it is not
+-//! an OS sandbox. Requires a zap binary on PATH (or set `binary`).
++//! an OS sandbox. Requires a zepa binary on PATH (or set `binary`).
+ 
+ pub mod agent;
+ 
+@@ -114,7 +114,7 @@ fn json_bool(text: &str, key: &str) -> bool {
+ /// diagnostic fidelity needs a real JSON parser (serde feature).
+ pub fn parse_check_json(text: &str) -> Result<CheckResult, CliError> {
+     if !text.trim_start().starts_with('{') {
+-        return Err(CliError { message: "zap check --json did not return JSON".into(),
++        return Err(CliError { message: "zepa check --json did not return JSON".into(),
+             code: None, stdout: text.into(), stderr: String::new() });
+     }
+     let ok = json_bool(text, "ok");
+@@ -153,7 +153,7 @@ pub struct Client {
+ 
+ impl Default for Client {
+     fn default() -> Self {
+-        Client { binary: "zap".into(), timeout: Duration::from_secs(30),
++        Client { binary: "zepa".into(), timeout: Duration::from_secs(30),
+             max_output_bytes: 8 * 1024 * 1024, cwd: None }
+     }
+ }
+@@ -170,7 +170,7 @@ impl Client {
+             cmd.current_dir(dir);
+         }
+         let mut child = cmd.spawn().map_err(|e| CliError {
+-            message: format!("cannot start zap binary {:?}: {}", self.binary, e),
++            message: format!("cannot start zepa binary {:?}: {}", self.binary, e),
+             code: None, stdout: String::new(), stderr: String::new() })?;
+         let start = Instant::now();
+         let status = loop {
+@@ -180,7 +180,7 @@ impl Client {
+                     if start.elapsed() > self.timeout {
+                         let _ = child.kill();
+                         return Err(CliError {
+-                            message: format!("zap {} timed out after {:?}", args[0], self.timeout),
++                            message: format!("zepa {} timed out after {:?}", args[0], self.timeout),
+                             code: None, stdout: String::new(), stderr: String::new() });
+                     }
+                     std::thread::sleep(Duration::from_millis(10));
+@@ -195,7 +195,7 @@ impl Client {
+         if let Some(mut err) = child.stderr.take() { let _ = err.read_to_string(&mut stderr); }
+         if stdout.len() + stderr.len() > self.max_output_bytes {
+             return Err(CliError {
+-                message: format!("zap {} output exceeded {} bytes", args[0], self.max_output_bytes),
++                message: format!("zepa {} output exceeded {} bytes", args[0], self.max_output_bytes),
+                 code: None, stdout: String::new(), stderr: String::new() });
+         }
+         Ok(RawResult { code: status.code().unwrap_or(-1), stdout, stderr })
+@@ -204,7 +204,7 @@ impl Client {
+     pub fn check(&self, path: &str) -> Result<CheckResult, CliError> {
+         let r = self.run_raw(&["check", "--json", path])?;
+         if r.code == 2 {
+-            return Err(CliError { message: "zap check usage error".into(),
++            return Err(CliError { message: "zepa check usage error".into(),
+                 code: Some(2), stdout: r.stdout, stderr: r.stderr });
+         }
+         let mut result = parse_check_json(&r.stdout)?;
+@@ -246,7 +246,7 @@ impl Client {
+     pub fn version(&self) -> Result<String, CliError> {
+         let r = self.run_raw(&["--version"])?;
+         if r.code != 0 {
+-            return Err(CliError { message: "zap --version failed".into(),
++            return Err(CliError { message: "zepa --version failed".into(),
+                 code: Some(r.code), stdout: r.stdout, stderr: r.stderr });
+         }
+         Ok(r.stdout.trim().to_string())
+diff --git a/tests/sdk_test.rs b/tests/sdk_test.rs
+index eb3568e..2267121 100644
+--- a/tests/sdk_test.rs
++++ b/tests/sdk_test.rs
+@@ -1,14 +1,14 @@
+ use std::collections::HashMap;
+-use zap_sdk::agent::{grant_covers, Tool, ToolRegistry};
+-use zap_sdk::parse_check_json;
++use zepa_sdk::agent::{grant_covers, Tool, ToolRegistry};
++use zepa_sdk::parse_check_json;
+ 
+ #[test]
+ fn parse_v1_and_legacy() {
+-    let r = parse_check_json(r#"{"ok":false,"schema":"zap.check","schema_version":1,"diagnostics":[{"code":"ZAP-TYPE-001","severity":"error","file":"main.zp","line":1,"column":1,"message":"mismatch"}]}"#).unwrap();
++    let r = parse_check_json(r#"{"ok":false,"schema":"zepa.check","schema_version":1,"diagnostics":[{"code":"ZEPA-TYPE-001","severity":"error","file":"main.zp","line":1,"column":1,"message":"mismatch"}]}"#).unwrap();
+     assert!(!r.ok);
+     assert_eq!(r.schema_version, Some(1));
+-    assert_eq!(r.diagnostics[0].code.as_deref(), Some("ZAP-TYPE-001"));
+-    let r = parse_check_json(r#"{"ok":false,"code":"ZAP-TYPE-001","line":2,"message":"mismatch"}"#).unwrap();
++    assert_eq!(r.diagnostics[0].code.as_deref(), Some("ZEPA-TYPE-001"));
++    let r = parse_check_json(r#"{"ok":false,"code":"ZEPA-TYPE-001","line":2,"message":"mismatch"}"#).unwrap();
+     assert_eq!(r.schema_version, None);
+     assert_eq!(r.diagnostics[0].line, Some(2));
+     assert!(parse_check_json("nope").is_err());
