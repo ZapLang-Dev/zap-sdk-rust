@@ -77,8 +77,14 @@ pub struct ToolRegistry {
 
 impl ToolRegistry {
     pub fn new(grants: Vec<String>) -> Self {
-        ToolRegistry { grants, max_steps: 50, agent_id: "agent".into(),
-            session_id: "session".into(), tools: HashMap::new(), audit: Vec::new() }
+        ToolRegistry {
+            grants,
+            max_steps: 50,
+            agent_id: "agent".into(),
+            session_id: "session".into(),
+            tools: HashMap::new(),
+            audit: Vec::new(),
+        }
     }
 
     pub fn define(&mut self, tool: Tool) -> &mut Self {
@@ -90,59 +96,125 @@ impl ToolRegistry {
         let seq = self.audit.len() + 1;
         let mut sorted: Vec<_> = input.iter().collect();
         sorted.sort();
-        let input_repr = sorted.iter().map(|(k, v)| format!("{}={}", k, v))
-            .collect::<Vec<_>>().join(",");
-        let base = AuditEvent { seq, agent_id: self.agent_id.clone(),
-            session_id: self.session_id.clone(), tool: name.into(),
-            input_hash: hash_hex(&input_repr), output_hash: None,
-            permission: String::new(), status: String::new(), error: None, attempts: None };
+        let input_repr = sorted
+            .iter()
+            .map(|(k, v)| format!("{}={}", k, v))
+            .collect::<Vec<_>>()
+            .join(",");
+        let base = AuditEvent {
+            seq,
+            agent_id: self.agent_id.clone(),
+            session_id: self.session_id.clone(),
+            tool: name.into(),
+            input_hash: hash_hex(&input_repr),
+            output_hash: None,
+            permission: String::new(),
+            status: String::new(),
+            error: None,
+            attempts: None,
+        };
 
         if seq > self.max_steps {
-            self.audit.push(AuditEvent { permission: "not_checked".into(),
-                status: "budget_exceeded".into(), error: Some("max_steps".into()), ..base });
-            return ToolResult { ok: false, output: None, error: Some("budget_exceeded".into()),
-                missing: None, permission: None };
+            self.audit.push(AuditEvent {
+                permission: "not_checked".into(),
+                status: "budget_exceeded".into(),
+                error: Some("max_steps".into()),
+                ..base
+            });
+            return ToolResult {
+                ok: false,
+                output: None,
+                error: Some("budget_exceeded".into()),
+                missing: None,
+                permission: None,
+            };
         }
         let tool = match self.tools.get(name) {
             Some(t) => t,
             None => {
-                self.audit.push(AuditEvent { permission: "not_checked".into(),
-                    status: "unknown_tool".into(), error: Some(name.into()), ..base });
-                return ToolResult { ok: false, output: None, error: Some("unknown_tool".into()),
-                    missing: None, permission: None };
+                self.audit.push(AuditEvent {
+                    permission: "not_checked".into(),
+                    status: "unknown_tool".into(),
+                    error: Some(name.into()),
+                    ..base
+                });
+                return ToolResult {
+                    ok: false,
+                    output: None,
+                    error: Some("unknown_tool".into()),
+                    missing: None,
+                    permission: None,
+                };
             }
         };
         for (field, _typ) in &tool.input_schema {
             if !input.contains_key(field) {
-                self.audit.push(AuditEvent { permission: "not_checked".into(),
-                    status: "schema_error".into(), error: Some(field.clone()), ..base });
-                return ToolResult { ok: false, output: None, error: Some("schema_error".into()),
-                    missing: Some(field.clone()), permission: None };
+                self.audit.push(AuditEvent {
+                    permission: "not_checked".into(),
+                    status: "schema_error".into(),
+                    error: Some(field.clone()),
+                    ..base
+                });
+                return ToolResult {
+                    ok: false,
+                    output: None,
+                    error: Some("schema_error".into()),
+                    missing: Some(field.clone()),
+                    permission: None,
+                };
             }
         }
         if !grant_covers(&self.grants, &tool.permission, resource) {
             let perm = tool.permission.clone();
-            self.audit.push(AuditEvent { permission: "denied".into(),
-                status: "permission_denied".into(), error: Some(perm.clone()), ..base });
-            return ToolResult { ok: false, output: None, error: Some("permission_denied".into()),
-                missing: None, permission: Some(perm) };
+            self.audit.push(AuditEvent {
+                permission: "denied".into(),
+                status: "permission_denied".into(),
+                error: Some(perm.clone()),
+                ..base
+            });
+            return ToolResult {
+                ok: false,
+                output: None,
+                error: Some("permission_denied".into()),
+                missing: None,
+                permission: Some(perm),
+            };
         }
         let mut last_err = String::new();
         for attempt in 0..=tool.retry {
             match (tool.handler)(input) {
                 Ok(output) => {
-                    self.audit.push(AuditEvent { permission: "allowed".into(), status: "ok".into(),
-                        output_hash: Some(hash_hex(&output)), attempts: Some(attempt + 1), ..base });
-                    return ToolResult { ok: true, output: Some(output), error: None,
-                        missing: None, permission: None };
+                    self.audit.push(AuditEvent {
+                        permission: "allowed".into(),
+                        status: "ok".into(),
+                        output_hash: Some(hash_hex(&output)),
+                        attempts: Some(attempt + 1),
+                        ..base
+                    });
+                    return ToolResult {
+                        ok: true,
+                        output: Some(output),
+                        error: None,
+                        missing: None,
+                        permission: None,
+                    };
                 }
                 Err(e) => last_err = e,
             }
         }
-        self.audit.push(AuditEvent { permission: "allowed".into(), status: "tool_error".into(),
-            error: Some(last_err), ..base });
-        ToolResult { ok: false, output: None, error: Some("tool_error".into()),
-            missing: None, permission: None }
+        self.audit.push(AuditEvent {
+            permission: "allowed".into(),
+            status: "tool_error".into(),
+            error: Some(last_err),
+            ..base
+        });
+        ToolResult {
+            ok: false,
+            output: None,
+            error: Some("tool_error".into()),
+            missing: None,
+            permission: None,
+        }
     }
 
     pub fn replay(&self) -> Vec<AuditEvent> {

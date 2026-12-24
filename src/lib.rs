@@ -93,8 +93,14 @@ fn json_string(text: &str, key: &str) -> Option<String> {
 fn json_int(text: &str, key: &str) -> Option<i64> {
     let pat = format!("\"{}\"", key);
     let i = text.find(&pat)?;
-    let after = text[i + pat.len()..].trim_start().strip_prefix(':')?.trim_start();
-    let digits: String = after.chars().take_while(|c| c.is_ascii_digit() || *c == '-').collect();
+    let after = text[i + pat.len()..]
+        .trim_start()
+        .strip_prefix(':')?
+        .trim_start();
+    let digits: String = after
+        .chars()
+        .take_while(|c| c.is_ascii_digit() || *c == '-')
+        .collect();
     digits.parse().ok()
 }
 
@@ -114,8 +120,12 @@ fn json_bool(text: &str, key: &str) -> bool {
 /// diagnostic fidelity needs a real JSON parser (serde feature).
 pub fn parse_check_json(text: &str) -> Result<CheckResult, CliError> {
     if !text.trim_start().starts_with('{') {
-        return Err(CliError { message: "zepa check --json did not return JSON".into(),
-            code: None, stdout: text.into(), stderr: String::new() });
+        return Err(CliError {
+            message: "zepa check --json did not return JSON".into(),
+            code: None,
+            stdout: text.into(),
+            stderr: String::new(),
+        });
     }
     let ok = json_bool(text, "ok");
     let has_diagnostics = text.contains("\"diagnostics\"");
@@ -136,8 +146,16 @@ pub fn parse_check_json(text: &str) -> Result<CheckResult, CliError> {
     }
     Ok(CheckResult {
         ok,
-        schema: if has_diagnostics { json_string(text, "schema") } else { None },
-        schema_version: if has_diagnostics { json_int(text, "schema_version") } else { None },
+        schema: if has_diagnostics {
+            json_string(text, "schema")
+        } else {
+            None
+        },
+        schema_version: if has_diagnostics {
+            json_int(text, "schema_version")
+        } else {
+            None
+        },
         project: json_string(text, "project"),
         diagnostics,
         exit_code: None,
@@ -153,14 +171,21 @@ pub struct Client {
 
 impl Default for Client {
     fn default() -> Self {
-        Client { binary: "zepa".into(), timeout: Duration::from_secs(30),
-            max_output_bytes: 8 * 1024 * 1024, cwd: None }
+        Client {
+            binary: "zepa".into(),
+            timeout: Duration::from_secs(30),
+            max_output_bytes: 8 * 1024 * 1024,
+            cwd: None,
+        }
     }
 }
 
 impl Client {
     pub fn new(binary: &str) -> Self {
-        Client { binary: binary.into(), ..Default::default() }
+        Client {
+            binary: binary.into(),
+            ..Default::default()
+        }
     }
 
     pub fn run_raw(&self, args: &[&str]) -> Result<RawResult, CliError> {
@@ -171,7 +196,10 @@ impl Client {
         }
         let mut child = cmd.spawn().map_err(|e| CliError {
             message: format!("cannot start zepa binary {:?}: {}", self.binary, e),
-            code: None, stdout: String::new(), stderr: String::new() })?;
+            code: None,
+            stdout: String::new(),
+            stderr: String::new(),
+        })?;
         let start = Instant::now();
         let status = loop {
             match child.try_wait() {
@@ -181,31 +209,58 @@ impl Client {
                         let _ = child.kill();
                         return Err(CliError {
                             message: format!("zepa {} timed out after {:?}", args[0], self.timeout),
-                            code: None, stdout: String::new(), stderr: String::new() });
+                            code: None,
+                            stdout: String::new(),
+                            stderr: String::new(),
+                        });
                     }
                     std::thread::sleep(Duration::from_millis(10));
                 }
-                Err(e) => return Err(CliError { message: e.to_string(), code: None,
-                    stdout: String::new(), stderr: String::new() }),
+                Err(e) => {
+                    return Err(CliError {
+                        message: e.to_string(),
+                        code: None,
+                        stdout: String::new(),
+                        stderr: String::new(),
+                    })
+                }
             }
         };
         let mut stdout = String::new();
         let mut stderr = String::new();
-        if let Some(mut out) = child.stdout.take() { let _ = out.read_to_string(&mut stdout); }
-        if let Some(mut err) = child.stderr.take() { let _ = err.read_to_string(&mut stderr); }
+        if let Some(mut out) = child.stdout.take() {
+            let _ = out.read_to_string(&mut stdout);
+        }
+        if let Some(mut err) = child.stderr.take() {
+            let _ = err.read_to_string(&mut stderr);
+        }
         if stdout.len() + stderr.len() > self.max_output_bytes {
             return Err(CliError {
-                message: format!("zepa {} output exceeded {} bytes", args[0], self.max_output_bytes),
-                code: None, stdout: String::new(), stderr: String::new() });
+                message: format!(
+                    "zepa {} output exceeded {} bytes",
+                    args[0], self.max_output_bytes
+                ),
+                code: None,
+                stdout: String::new(),
+                stderr: String::new(),
+            });
         }
-        Ok(RawResult { code: status.code().unwrap_or(-1), stdout, stderr })
+        Ok(RawResult {
+            code: status.code().unwrap_or(-1),
+            stdout,
+            stderr,
+        })
     }
 
     pub fn check(&self, path: &str) -> Result<CheckResult, CliError> {
         let r = self.run_raw(&["check", "--json", path])?;
         if r.code == 2 {
-            return Err(CliError { message: "zepa check usage error".into(),
-                code: Some(2), stdout: r.stdout, stderr: r.stderr });
+            return Err(CliError {
+                message: "zepa check usage error".into(),
+                code: Some(2),
+                stdout: r.stdout,
+                stderr: r.stderr,
+            });
         }
         let mut result = parse_check_json(&r.stdout)?;
         result.exit_code = Some(r.code);
@@ -239,15 +294,27 @@ impl Client {
             self.run_raw(&["fmt", "--json", file])
         }
     }
-    pub fn init(&self, name: &str) -> Result<RawResult, CliError> { self.run_raw(&["init", name]) }
-    pub fn add(&self, pkg: &str) -> Result<RawResult, CliError> { self.run_raw(&["add", pkg]) }
-    pub fn remove(&self, pkg: &str) -> Result<RawResult, CliError> { self.run_raw(&["remove", pkg]) }
-    pub fn clean(&self, path: &str) -> Result<RawResult, CliError> { self.run_raw(&["clean", path]) }
+    pub fn init(&self, name: &str) -> Result<RawResult, CliError> {
+        self.run_raw(&["init", name])
+    }
+    pub fn add(&self, pkg: &str) -> Result<RawResult, CliError> {
+        self.run_raw(&["add", pkg])
+    }
+    pub fn remove(&self, pkg: &str) -> Result<RawResult, CliError> {
+        self.run_raw(&["remove", pkg])
+    }
+    pub fn clean(&self, path: &str) -> Result<RawResult, CliError> {
+        self.run_raw(&["clean", path])
+    }
     pub fn version(&self) -> Result<String, CliError> {
         let r = self.run_raw(&["--version"])?;
         if r.code != 0 {
-            return Err(CliError { message: "zepa --version failed".into(),
-                code: Some(r.code), stdout: r.stdout, stderr: r.stderr });
+            return Err(CliError {
+                message: "zepa --version failed".into(),
+                code: Some(r.code),
+                stdout: r.stdout,
+                stderr: r.stderr,
+            });
         }
         Ok(r.stdout.trim().to_string())
     }
