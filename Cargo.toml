@@ -4,8 +4,10 @@ version = "0.2.0"
 edition = "2021"
 license = "MIT"
 description = "Rust SDK + AI-agent tool SDK for the Zepa programming language CLI"
-homepage = "https://github.com/ZepaLang-Dev/Zepa-Docs"
+homepage = "https://zepalang-dev.github.io/Zepa-Docs/"
 repository = "https://github.com/ZepaLang-Dev/zepa-sdk-rust"
+readme = "README.md"
+categories = ["command-line-utilities", "development-tools"]
 keywords = ["zepa", "zepalang", "sdk", "cli", "diagnostics"]
 
 [dependencies]

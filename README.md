@@ -4,18 +4,19 @@ Zero-dependency Rust SDK for the
 [Zepa](https://github.com/ZepaLang-Dev/Zepa-Docs) programming language:
 CLI client with structured JSON diagnostics + AI-agent tool SDK.
 
-Status: v0.2.0 scaffold, not yet published to a registry (name/scope
-ownership is owner-gated). Requires a `zepa` binary on PATH; native
-binary assets for v2.11.19 were still being finalized when this was
-written, so build-from-source may be needed. Zepa B4 acceptance contract
-is certified; `self_hosted=false` (shipped CLI is the Rust reference).
-The AI-agent registry governs calls made through it only — it is not
-an OS sandbox; native `[permissions]` enforcement is a later increment.
+Status: v0.2.0, publish-ready for crates.io (not yet published; crates.io
+account/token is owner-gated). Requires a `zepa` binary on PATH —
+[Zepa v2.12.0](https://github.com/hidecard/zepa/releases/tag/v2.12.0)
+release assets are published. The shipped CLI is the Rust reference
+(`self_hosted=false`); post-rename B4 evidence is still being re-earned,
+so no full-green/B4 claim is made here. The AI-agent registry governs
+calls made through it only — it is not an OS sandbox; native
+`[permissions]` enforcement is a later increment.
 
 Scaffold limits (honest): check parsing extracts the first
 diagnostic's fields without a JSON crate; agent inputs are
 string-valued and audit hashes are FNV-1a hex, not SHA-256. A serde +
-sha2 feature is an owner decision before crates.io publish.
+sha2 feature is a later owner decision.
 
 ## Install (after publish)
 
